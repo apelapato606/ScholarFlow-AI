@@ -1,6 +1,6 @@
 # ScholarFlow AI
 
-ScholarFlow AI is a Streamlit research workspace that ingests academic PDFs, retrieves paper-specific passages, and routes requests to four focused AI agents: Summarizer, Concept Extractor, Slide Generator, and Viva Practice. It uses Groq through LangChain LCEL, HuggingFace sentence-transformer embeddings, persistent ChromaDB, PyMuPDF, python-pptx, and Pandas.
+ScholarFlow AI is a Streamlit research workspace that ingests academic PDFs, retrieves paper-specific passages, and routes requests to focused AI agents. It uses Groq through LangChain LCEL, HuggingFace sentence-transformer embeddings, persistent ChromaDB, PyMuPDF, python-pptx, and Pandas.
 
 
 🚀 OPEN THE WEBSITE
@@ -9,6 +9,7 @@ ScholarFlow AI is a Streamlit research workspace that ingests academic PDFs, ret
 ## Features
 
 - Upload, validate, select, download, and delete research PDFs.
+- Upload multiple PDFs in one batch; each paper is indexed and managed independently.
 - Extract page-aware text, split into overlapping chunks, embed with `sentence-transformers/all-MiniLM-L6-v2`, and index in a separate persistent Chroma collection for each paper.
 - Retrieve relevant passages from the selected paper only; answers include page references where available.
 - Structured paper summaries and concept/methodology exploration.
@@ -20,7 +21,7 @@ ScholarFlow AI is a Streamlit research workspace that ingests academic PDFs, ret
 
 ## Technology and architecture
 
-`app.py` provides the Streamlit navigation. `core/document_processor.py` extracts and chunks PDF text. `services/pdf_service.py` manages local paper metadata and indexing lifecycle. `core/rag_pipeline.py` creates/reuses isolated Chroma collections and performs similarity search with HuggingFace embeddings. `core/prompts.py` contains explicit system/user prompts. Each module in `agents/` owns its task and calls an LCEL chain (`ChatPromptTemplate | ChatGroq`); `core/router.py` classifies user intent and the UI dispatches to the corresponding agent. Presentation and report output are generated with python-pptx and Pandas.
+`app.py` provides the Streamlit navigation. `core/document_processor.py` extracts and chunks PDF text. `services/pdf_service.py` manages local paper metadata and indexing lifecycle. `core/rag_pipeline.py` creates/reuses isolated Chroma collections and performs similarity search with HuggingFace embeddings. `core/prompts.py` contains explicit system/user prompts. Each module in `agents/` owns its task and calls the shared Groq LCEL client (`ChatPromptTemplate | ChatGroq`); `core/router.py` classifies assistant intent and the UI dispatches to the corresponding agent. Presentation and Viva report output use python-pptx and Pandas.
 
 The router uses transparent keyword rules for common requests and can use the configured LLM as a fallback for ambiguous text. Every substantive answer path retrieves selected-paper context first. The model is instructed to report insufficient evidence instead of inventing paper facts. Private chain-of-thought is not requested or shown.
 
@@ -85,11 +86,11 @@ GROQ_MODEL = "openai/gpt-oss-120b"
 
 ## Workflow
 
-1. Validate PDF signature, extract readable text by page with PyMuPDF, and split into overlapping chunks.
+1. Validate PDF signature, extract readable text by page with PyMuPDF, and split into overlapping chunks. Multiple files can be selected for batch upload.
 2. Generate local HuggingFace sentence embeddings and store chunks in a document-specific persistent Chroma collection.
 3. Detect request intent and route to the appropriate specialized agent.
 4. Similarity-search only the selected paper's collection and pass retrieved page-labelled context to its LCEL prompt/model chain.
-5. Render the answer, build real PPTX files with python-pptx, and produce downloadable XLSX viva reports with Pandas.
+5. Render assistant answers, build editable PPTX files with python-pptx, and produce downloadable XLSX viva reports with Pandas.
 
 ## Data and privacy
 
@@ -108,7 +109,7 @@ Run the included focused tests with:
 python -m unittest discover -s tests -v
 ```
 
-The tests cover PDF validation/text extraction/chunk metadata, intent routing, Groq model configuration/error mapping, and PowerPoint/report file signatures. End-to-end model and embedding calls require network access and configured service dependencies. The Settings page can perform a live Groq connection check.
+The tests cover PDF validation/text extraction/chunk metadata, batch PDF ingestion, intent routing, Groq model configuration/error mapping, and existing Viva/PPT workflows. End-to-end model and embedding calls require network access and configured service dependencies. The Settings page can perform a live Groq connection check.
 
 ## Limitations
 

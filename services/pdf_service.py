@@ -55,6 +55,17 @@ def ingest_pdf(name, data):
         raise
 
 
+def ingest_pdfs(files):
+    """Ingest a batch independently so one bad PDF does not block its peers."""
+    results = []
+    for name, data in files:
+        try:
+            results.append({"name": name, "paper": ingest_pdf(name, data), "error": ""})
+        except Exception as exc:
+            results.append({"name": name, "paper": None, "error": str(exc)})
+    return results
+
+
 def list_papers():
     with _connect() as con:
         return [dict(row) for row in con.execute("SELECT * FROM papers ORDER BY uploaded_at DESC")]
